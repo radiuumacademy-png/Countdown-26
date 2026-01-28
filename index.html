@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission SSC 2026 - Radium Academy</title>
+    <style>
+        :root {
+            --bg: #0b0b0b;
+            --card: rgba(22, 22, 22, 0.85);
+            --gold: #ffcc33;
+            --white: #ffffff;
+            --gray: #888888;
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            margin: 0; background: var(--bg); color: var(--white);
+            font-family: 'Segoe UI', Roboto, Helvetica, sans-serif; height: 100vh; overflow: hidden;
+        }
+
+        .content-wrapper { height: calc(100vh - 70px); overflow-y: auto; padding: 20px; box-sizing: border-box; scroll-behavior: smooth; }
+        .page { display: none; }
+        .active { display: block; animation: fadeIn 0.4s ease-out; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 204, 51, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(255, 204, 51, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 204, 51, 0); } }
+
+        .page-title { color: var(--gold); font-size: 22px; margin-bottom: 20px; border-left: 4px solid var(--gold); padding-left: 12px; letter-spacing: 0.5px; }
+
+        .week-card { background: var(--card); backdrop-filter: blur(10px); border-radius: 18px; padding: 20px; margin-bottom: 20px; border: 1px solid var(--glass-border); position: relative; }
+        .week-header { color: var(--gold); font-size: 18px; font-weight: bold; border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .date-range { font-size: 10px; color: var(--gray); font-weight: normal; background: #222; padding: 4px 10px; border-radius: 6px; }
+        .subject-item { margin-bottom: 10px; font-size: 14px; line-height: 1.6; border-bottom: 1px dashed #262626; padding-bottom: 5px; }
+        .sub-name { color: var(--gold); font-weight: 600; display: inline-block; width: 95px; }
+        
+        .current-week-box { border: 1.5px solid var(--gold); margin-top: 25px; animation: pulse 2.5s infinite; }
+        .live-tag { position: absolute; top: -10px; left: 20px; background: var(--gold); color: #000; font-size: 10px; font-weight: bold; padding: 2px 12px; border-radius: 20px; }
+
+        .main-title { font-size: 26px; font-weight: bold; color: var(--gold); margin: 0; }
+        .sub-title { font-size: 13px; color: var(--gray); margin: 8px 0 25px 0; }
+        .countdown-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 25px; }
+        .card { background: var(--card); border-radius: 15px; padding: 18px 5px; text-align: center; border: 1px solid var(--glass-border); }
+        .card .val { font-size: 24px; font-weight: bold; display: block; margin-bottom: 5px; }
+        .gold-text { color: var(--gold); } 
+
+        .info-card { background: var(--card); border-radius: 20px; padding: 18px; border: 1px solid var(--glass-border); }
+        .progress-bar { background: #222; height: 6px; border-radius: 10px; margin-top: 15px; overflow: hidden; }
+        .fill { background: linear-gradient(90deg, #4facfe, var(--gold)); height: 100%; transition: width 0.8s ease; }
+
+        .planner-box { background: var(--card); padding: 20px; border-radius: 20px; border: 1px solid #333; }
+        input { background: #1a1a1a; border: 1px solid #333; color: white; padding: 12px; border-radius: 12px; width: 100%; box-sizing: border-box; margin-bottom: 12px; outline: none; }
+        .add-btn { background: var(--gold); border: none; padding: 14px; border-radius: 12px; font-weight: bold; width: 100%; cursor: pointer; color: #000; }
+        .task-item { background: #1a1a1a; padding: 15px; border-radius: 15px; margin-top: 12px; display: flex; align-items: center; border: 1px solid #222; }
+        .task-item.completed { opacity: 0.4; }
+        .task-item.completed b { text-decoration: line-through; }
+        .checkbox { margin-right: 15px; width: 18px; height: 18px; accent-color: var(--gold); }
+
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: rgba(0,0,0,0.9); backdrop-filter: blur(15px); display: flex; padding: 10px 0; border-top: 1px solid #222; z-index: 1000; }
+        .nav-item { flex: 1; background: none; border: none; color: var(--gray); font-size: 11px; font-weight: 500; cursor: pointer; text-align: center; display: flex; flex-direction: column; align-items: center; transition: 0.3s; }
+        .nav-item.active { color: var(--gold); }
+        .nav-icon { margin-bottom: 4px; fill: currentColor; }
+        .nav-icon svg { width: 22px; height: 22px; }
+
+        .table-container { background: var(--card); border-radius: 18px; overflow: hidden; border: 1px solid var(--glass-border); }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        td, th { padding: 12px 10px; text-align: left; border-bottom: 1px solid #222; font-size: 12px; word-wrap: break-word; }
+        th { color: var(--gold); background: rgba(26, 26, 26, 0.5); font-weight: 600; }
+        .col-date { width: 28%; color: var(--white); }
+        .col-sub { width: 52%; color: var(--gold); font-weight: 500; } /* Subject is Gold */
+        .col-code { width: 20%; text-align: center; color: var(--white); } /* Code is White */
+
+        a.footer-link { color: inherit; text-decoration: none; border-bottom: 1px solid var(--gold); }
+    </style>
+</head>
+<body>
+
+    <div class="content-wrapper">
+        <section id="home" class="page active">
+            <h1 class="main-title">মিশন এসএসসি ২০২৬</h1>
+            <p class="sub-title">✨ শুভ সন্ধ্যা, বস। সময় দ্রুত ফুরিয়ে আসছে!</p>
+            <div class="countdown-grid">
+                <div class="card"><span id="days" class="val gold-text">--</span><span class="label">দিন</span></div>
+                <div class="card"><span id="hours" class="val white-text">--</span><span class="label">ঘণ্টা</span></div>
+                <div class="card"><span id="mins" class="val white-text">--</span><span class="label">মিনিট</span></div>
+                <div class="card"><span id="secs" class="val gold-text">--</span><span class="label">সেকেন্ড</span></div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+                <div class="info-card">
+                    <p style="font-size: 11px; margin: 0;">সময় শেষ হয়েছে (৯০ দিন)</p>
+                    <h2 id="progress-percent" style="margin:8px 0; color:var(--gold)">0%</h2>
+                    <div class="progress-bar"><div id="progress-fill" class="fill"></div></div>
+                </div>
+                <div class="info-card">
+                    <p style="font-size: 11px; margin: 0;">প্রথম পরীক্ষা</p>
+                    <h3 style="margin:8px 0; font-size:13px">বাংলা ১ম পত্র</h3>
+                    <span style="font-size:9px; color:var(--gray)">২১ এপ্রিল ২০২৬ | ১০:০০ টা</span>
+                </div>
+            </div>
+            <div id="home-weekly-target"></div>
+            <div style="text-align: center; margin-top: 30px; padding-bottom: 20px;">
+                <p style="font-size:10px; color:var(--gray); letter-spacing: 1px;">POWERED BY <a href="https://t.me/radiumacademy" target="_blank" class="footer-link"><b>RADIUM ACADEMY</b></a></p>
+            </div>
+        </section>
+
+        <section id="weekly" class="page">
+            <h2 class="page-title">Weekly Routine</h2>
+            <div id="weekly-container"></div>
+        </section>
+
+        <section id="planner" class="page">
+            <h2 class="page-title">Daily Planner</h2>
+            <div class="planner-box">
+                <input type="text" id="taskName" placeholder="আজ কি পড়বেন?">
+                <input type="time" id="taskTime">
+                <button class="add-btn" onclick="addNewTask()">SET TARGET</button>
+            </div>
+            <div id="displayTasks" style="margin-top:20px"></div>
+        </section>
+
+        <section id="routine" class="page">
+            <h2 class="page-title">Exam Schedule</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="col-date">তারিখ</th>
+                            <th class="col-sub">বিষয়</th>
+                            <th class="col-code">কোড</th>
+                        </tr>
+                    </thead>
+                    <tbody id="routine-list"></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <nav class="bottom-nav">
+        <button class="nav-item active" onclick="nav('home')" id="n-home">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></span>HOME
+        </button>
+        <button class="nav-item" onclick="nav('weekly')" id="n-weekly">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg></span>WEEKLY
+        </button>
+        <button class="nav-item" onclick="nav('planner')" id="n-planner">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg></span>PLANNER
+        </button>
+        <button class="nav-item" onclick="nav('routine')" id="n-routine">
+            <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg></span>ROUTINE
+        </button>
+    </nav>
+
+    <script>
+        const exams = [
+            {d:"২১/০৪/২৬", s:"বাংলা ১ম পত্র", c:"১০১"}, {d:"২৩/০৪/২৬", s:"বাংলা ২য় পত্র", c:"১০২"},
+            {d:"২৬/০৪/২৬", s:"ইংরেজি ১ম পত্র", c:"১০৭"}, {d:"২৮/০৪/২৬", s:"ইংরেজি ২য় পত্র", c:"১০৮"},
+            {d:"৩০/০৪/২৬", s:"ICT", c:"১৫৪"}, {d:"০৩/০৫/২৬", s:"গণিত", c:"১০৯"},
+            {d:"০৫/০৫/২৬", s:"বিজিএস", c:"১৫০"}, {d:"০৭/০৫/২৬", s:"ধর্ম শিক্ষা", c:"১১১-১১৪"},
+            {d:"১০/০৫/২৬", s:"পদার্থ/ইতিহাস/ফিন্যান্স", c:"১৩৬/১৫৩/১৫২"},
+            {d:"১১/০৫/২৬", s:"ভূগোল ও পরিবেশ", c:"১১০"}, {d:"১২/০৫/২৬", s:"বিজ্ঞান/কৃষি", c:"১২৭/১৩৪"},
+            {d:"১৩/০৫/২৬", s:"হিসাববিজ্ঞান", c:"১৪৬"}, {d:"১৪/০৫/২৬", s:"রসায়ন/পৌরনীতি", c:"১৩৭/১৪০"},
+            {d:"১৭/০৫/২৬", s:"উচ্চতর গণিত", c:"১২৬"}, {d:"২০/০৫/২৬", s:"জীববিজ্ঞান/অর্থনীতি", c:"১৩৮/১৪১"}
+        ];
+
+        const weeklyData = [
+            {w: "১ম সপ্তাহ", start: "2026-01-23", end: "2026-01-30", d: "২৩শে জানুয়ারি - ৩০শে জানুয়ারি", t: [["বাংলা ১ম", "প্রত্যুপকার, নিম গাছ, কপোতাক্ষ নদ"], ["ইংরেজি ১ম", "MCQ, gap filling (১০ টি মডেল)"], ["গণিত", "সেট ও ফাংশন, পরিসংখ্যান"], ["রসায়ন", "পদার্থের গঠন"], ["পদার্থবিজ্ঞান", "গতি"], ["জীববিজ্ঞান", "জীবনপাঠ"], ["উচ্চতর গণিত", "সম্ভাবনা, অসীম ধারা"], ["বিজিএস", "বাংলাদেশের স্বাধীনতা"]]},
+            {w: "২য় সপ্তাহ", start: "2026-01-31", end: "2026-02-06", d: "৩১শে জানুয়ারি - ৬ই ফেব্রুয়ারি", t: [["বাংলা ১ম", "সুভা, জীবন বিনিময়"], ["বাংলা ২য়", "ধ্বনি, চিঠিপত্র"], ["ইংরেজি ১ম", "MCQ, Answering questioning (১০ টি মডেল)"], ["ইংরেজি ২য়", "Connectors, Prepositions, Paragraph"], ["গণিত", "বীজগাণিতিক রাশি"], ["উচ্চতর গণিত", "বীজগাণিতিক রাশি"], ["জীববিজ্ঞান", "জীবকোষ ও টিস্যু"], ["ধর্ম", "আকাইদ ও নৈতিক জীবন"]]},
+            {w: "৩য় সপ্তাহ", start: "2026-02-07", end: "2026-02-13", d: "৭ই ফেব্রুয়ারি - ১৩ই ফেব্রুয়ারি", t: [["বাংলা ১ম", "শিক্ষা ও মনুষ্যত্ব, হে স্বাধীনতা"], ["বাংলা ২য়", "উপসর্গ, প্রত্যয়, ভাবসম্প্রসারণ"], ["ইংরেজি ১ম", "Rearrange, Matching, Story"], ["ইংরেজি ২য়", "Changing sentences, application"], ["গণিত", "বৃত্ত"], ["রসায়ন", "পর্যায় সারণি"], ["পদার্থবিজ্ঞান", "বল"], ["বিজিএস", "রাষ্ট্র, নাগরিকতা ও আইন"]]},
+            {w: "৪র্থ সপ্তাহ", start: "2026-02-14", end: "2026-02-20", d: "১৪ই ফেব্রুয়ারি - ২০শে ফেব্রুয়ারি", t: [["বাংলা ২য়", "প্রতিশব্দ, নির্মিতি, প্রতিবেদন"], ["ইংরেজি ২য়", "Prefix, Suffix (১০ টি মডেল), composition"], ["গণিত", "ত্রিকোণমিতি"], ["পদার্থবিজ্ঞান", "কাজ, ক্ষমতা ও শক্তি"], ["জীববিজ্ঞান", "জীবনীশক্তি"], ["উচ্চতর গণিত", "ত্রিকোণমিতি"], ["বিজিএস", "জাতীয় সম্পদ"], ["ধর্ম", "শরিয়তের উৎস"]]},
+            {w: "৫ম সপ্তাহ", start: "2026-02-21", end: "2026-02-27", d: "২১শে ফেব্রুয়ারি - ২৭শে ফেব্রুয়ারি", t: [["বাংলা ১ম", "বই পড়া, বৃষ্টি, ওমর ফারুক"], ["বাংলা ২য়", "শব্দের শ্রেণিবিভাগ, প্রবন্ধ"], ["ইংরেজি ১ম", "Poem (মডেল প্রশ্ন)"], ["গণিত", "অনুপাত, জ্যামিতি"], ["রসায়ন", "মোলের ধারণা"], ["জীববিজ্ঞান", "কোষ বিভাজন, প্রজনন"], ["ICT", "Programming"], ["উচ্চতর গণিত", "দ্বিপদী বিস্তৃতি"]]},
+            {w: "৬ষ্ঠ সপ্তাহ", start: "2026-02-28", end: "2026-03-06", d: "২৮শে ফেব্রুয়ারি - ৬ই মার্চ", t: [["বাংলা ২য়", "সমাস, বাগধারা, ভাবসম্প্রসারণ"], ["ইংরেজি ১ম", "Story (মডেল প্রশ্ন)"], ["ইংরেজি ২য়", "Right form of verbs, composition"], ["পদার্থবিজ্ঞান", "তরঙ্গ ও শব্দ"], ["রসায়ন", "মোলের ধারণা ও গণনা"], ["বিজিএস", "সৌর জগৎ ও ভূমণ্ডল"], ["উচ্চতর গণিত", "সমতলীয় ভেক্টর"], ["ICT", "সাইবার নিরাপত্তা"]]},
+            {w: "৭ম সপ্তাহ", start: "2026-03-07", end: "2026-03-13", d: "৭ই মার্চ - ১৩ই মার্চ", t: [["বাংলা ১ম", "প্রবাস বন্ধু, মানুষ মোহাম্মদ (স.)"], ["বাংলা ২য়", "অনুসর্গ, যোজক, আবেগ, প্রবন্ধ"], ["ইংরেজি ২য়", "Gap filling, table, paragraph"], ["গণিত", "পরিমিতি"], ["রসায়ন", "রাসায়নিক বন্ধন"], ["জীববিজ্ঞান", "বংশগতি ও বিবর্তন"], ["উচ্চতর গণিত", "সূচক ও লগ"], ["ICT", "লেখালেখি ও হিসাব"]]},
+            {w: "৮ম সপ্তাহ", start: "2026-03-14", end: "2026-03-20", d: "১৪ই মার্চ - ২০শে মার্চ", t: [["বাংলা ১ম", "আম আঁটির ভেঁপু, সেই দিন এই মাঠ"], ["ইংরেজি ১ম", "Rearrange, Matching (Revision)"], ["ইংরেজি ২য়", "Punctuation, letter/application"], ["গণিত", "বৃত্ত, জ্যামিতি (রিভিশন)"], ["রসায়ন", "রাসায়নিক বিক্রিয়া"], ["পদার্থবিজ্ঞান", "আলোর প্রতিফলন"], ["উচ্চতর গণিত", "স্থানাঙ্ক জ্যামিতি"], ["জীববিজ্ঞান", "জীবের পরিবেশ"]]},
+            {w: "৯ম সপ্তাহ", start: "2026-03-21", end: "2026-03-27", d: "২১শে মার্চ - ২৭শে মার্চ", t: [["বাংলা ১ম", "বোশেখ, ১৯৭১"], ["ইংরেজি ২য়", "Grammar Revision, Composition"], ["গণিত", "অনুপাত, পরিমিতি (রিভিশন)"], ["রসায়ন", "খনিজ সম্পদ ও জীবাশ্ম"], ["পদার্থবিজ্ঞান", "স্থির বিদ্যুৎ"], ["উচ্চতর গণিত", "দ্বিপদী, সূচক ও লগ (রিভিশন)"], ["ICT", "মাল্টিমিডিয়া"], ["বিজিএস", "বাংলাদেশের অর্থনীতি"]]},
+            {w: "১০ম সপ্তাহ", start: "2026-03-28", end: "2026-04-03", d: "২৮শে মার্চ - ৩রা এপ্রিল", t: [["বাংলা ১ম", "শিক্ষা ও মনুষ্যত্ব, বই পড়া, সুভা"], ["বাংলা ২য়", "বাক্যের অংশ ও শ্রেণিবিভাগ"], ["পদার্থবিজ্ঞান", "ভৌত রাশি, বল, প্রতিফলন"], ["রসায়ন", "খনিজ সম্পদ (রিভিশন)"], ["উচ্চতর গণিত", "স্থানাঙ্ক জ্যামিতি (রিভিশন)"], ["ICT", "মাল্টিমিডিয়া ও গ্রাফিক্স"], ["জীববিজ্ঞান", "জীবনীশক্তি (রিভিশন)"], ["বিজিএস/ধর্ম", "পরিবার কাঠামো, আখলাক"]]},
+            {w: "১১তম সপ্তাহ", start: "2026-04-04", end: "2026-04-11", d: "৪ঠা এপ্রিল - ১১ই এপ্রিল", t: [["বাংলা ২য়", "প্রতিশব্দ, বিপরীত শব্দ, বাগধারা"], ["ইংরেজি", "All Grammar & Seen Revision"], ["গণিত", "পরিসংখ্যান, ত্রিকোণমিতি"], ["রসায়ন", "বন্ধনী ও বিক্রিয়া (রিভিশন)"], ["পদার্থবিজ্ঞান", "কাজ, শক্তি, স্থির বিদ্যুৎ"], ["জীববিজ্ঞান", "কোষ বিভাজন, প্রজনন (রিভিশন)"]]}
+        ];
+
+        const rList = document.getElementById('routine-list');
+        exams.forEach(e => { 
+            rList.innerHTML += `<tr><td class="col-date">${e.d}</td><td class="col-sub">${e.s}</td><td class="col-code">${e.c}</td></tr>`; 
+        });
+
+        function initRoutines() {
+            const wContainer = document.getElementById('weekly-container');
+            const homeWeekly = document.getElementById('home-weekly-target');
+            const now = new Date();
+            let foundCurrent = false;
+
+            weeklyData.forEach(week => {
+                let topicsHtml = '';
+                week.t.forEach(topic => { topicsHtml += `<div class="subject-item"><span class="sub-name">${topic[0]}</span>: <span style="color:#ddd">${topic[1]}</span></div>`; });
+                wContainer.innerHTML += `<div class="week-card"><div class="week-header"><span>${week.w}</span><span class="date-range">${week.d}</span></div>${topicsHtml}</div>`;
+                
+                const start = new Date(week.start); const end = new Date(week.end); end.setHours(23, 59, 59);
+                if (now >= start && now <= end) {
+                    homeWeekly.innerHTML = `<div class="week-card current-week-box"><div class="live-tag">RUNNING</div><div class="week-header"><span>${week.w}</span><span class="date-range">${week.d}</span></div>${topicsHtml}</div>`;
+                    foundCurrent = true;
+                }
+            });
+            if(!foundCurrent) homeWeekly.innerHTML = `<p style="color:var(--gray); text-align:center; font-size:12px; margin:30px 0;">📅 No active target for this week.</p>`;
+        }
+        initRoutines();
+
+        const targetDate = new Date("2026-04-21T10:00:00").getTime();
+        const ninetyDaysStart = new Date("2026-01-21T00:00:00").getTime(); 
+
+        function updateClock() {
+            const now = new Date().getTime();
+            const diff = targetDate - now;
+            if (diff > 0) {
+                document.getElementById('days').innerText = Math.floor(diff / 86400000);
+                document.getElementById('hours').innerText = Math.floor((diff % 86400000) / 3600000);
+                document.getElementById('mins').innerText = Math.floor((diff % 3600000) / 60000);
+                document.getElementById('secs').innerText = Math.floor((diff % 60000) / 1000);
+                let progressPercent = Math.max(0, Math.min(100, ((now - ninetyDaysStart) / (targetDate - ninetyDaysStart)) * 100));
+                document.getElementById('progress-percent').innerText = progressPercent.toFixed(1) + "%";
+                document.getElementById('progress-fill').style.width = progressPercent + "%";
+            }
+        }
+        setInterval(updateClock, 1000); updateClock();
+
+        function nav(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.getElementById('n-'+id).classList.add('active');
+            document.querySelector('.content-wrapper').scrollTop = 0;
+        }
+
+        let myTasks = JSON.parse(localStorage.getItem('ssc_tasks_v4')) || [];
+        function display() {
+            const container = document.getElementById('displayTasks');
+            container.innerHTML = '';
+            myTasks.forEach((t, i) => {
+                container.innerHTML += `<div class="task-item ${t.done ? 'completed' : ''}"><input type="checkbox" class="checkbox" ${t.done ? 'checked' : ''} onclick="toggleTask(${i})"><div style="flex:1"><b>${t.title}</b><p style="margin:3px 0 0 0; color:var(--gray); font-size:11px">⏰ ${t.time}</p></div><button onclick="deleteTask(${i})" style="color:#ff4444; border:none; background:none; font-size:16px; cursor:pointer">✖</button></div>`;
+            });
+            localStorage.setItem('ssc_tasks_v4', JSON.stringify(myTasks));
+        }
+        function addNewTask() {
+            const title = document.getElementById('taskName').value;
+            const time = document.getElementById('taskTime').value;
+            if(title && time) { myTasks.push({title, time, done: false}); display(); document.getElementById('taskName').value=''; }
+        }
+        function toggleTask(i) { myTasks[i].done = !myTasks[i].done; display(); }
+        function deleteTask(i) { myTasks.splice(i, 1); display(); }
+        display();
+    </script>
+</body>
+</html>
